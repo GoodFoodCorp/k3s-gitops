@@ -28,7 +28,7 @@ spec:
             claimName: assistant-data-pvc
       containers:
         - name: assistant-service
-          image: registry.c-mbk.fr/assistant-service:v0.0.6
+          image: registry.c-mbk.fr/assistant-service:v0.0.7
           imagePullPolicy: Always
           ports:
             - containerPort: 8093
