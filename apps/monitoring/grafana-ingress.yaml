@@ -1,0 +1,20 @@
+# HTTPS est géré en amont du cluster (comme pour app/api.c-mbk.fr).
+# DNS : grafana-goodfood.c-mbk.fr doit pointer vers le cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana
+  namespace: goodfood-dev
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: grafana-goodfood.c-mbk.fr
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 80
