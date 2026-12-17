@@ -6,6 +6,10 @@ metadata:
 data:
   PORT: "8082"
   LOG_LEVEL: "info"
+  # Pool de connexions par réplica (défaut pgx : 4, saturé sous charge). HPA jusqu'à
+  # 10 réplicas x (8 + 1 connexion dédiée à /readyz) = 90 < max_connections (100) ;
+  # peu de marge pour les outils d'admin au pic. Ignoré par les images sans DB_MAX_CONNS.
+  DB_MAX_CONNS: "8"
   POSTGRES_USER: "order_user"
   POSTGRES_DB: "orders_db"
   STOCK_SERVICE_URL: "http://stock-service:80"
