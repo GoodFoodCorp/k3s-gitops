@@ -38,9 +38,16 @@ export function setup() {
   const email = __ENV.LOGIN_EMAIL;
   const password = __ENV.LOGIN_PASSWORD;
   if (!email || !password) fail('LOGIN_EMAIL et LOGIN_PASSWORD sont requis (Secret k6-order-secret)');
-  const res = http.post(`${AUTH_URL}/api/auth/login`, JSON.stringify({ email, password }),
-    { headers: { 'Content-Type': 'application/json' } });
-  if (res.status !== 200) fail(`login refusé : HTTP ${res.status}`);
+  // Quelques tentatives : juste après le démarrage du pod, le réseau peut refuser
+  // les premières connexions ("connection refused") pendant quelques secondes.
+  let res;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    res = http.post(`${AUTH_URL}/api/auth/login`, JSON.stringify({ email, password }),
+      { headers: { 'Content-Type': 'application/json' } });
+    if (res.status === 200) break;
+    sleep(3);
+  }
+  if (res.status !== 200) fail(`login refusé après 5 tentatives : HTTP ${res.status}`);
   return { token: res.json('access_token') };
 }
 
