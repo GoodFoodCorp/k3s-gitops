@@ -1,0 +1,51 @@
+# Job k6 de création de commandes, à lancer À LA MAIN (voir README.md).
+# Ne pas le déplacer dans apps/ : la synchro le relancerait à chaque sync.
+# Identifiants : Secret k6-order-secret (jamais versionné). Script : ConfigMap
+# k6-order-create, créée depuis order-create-load.js.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-order-create
+  namespace: goodfood-dev
+  labels:
+    app: k6-order-create
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: k6-order-create
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:0.55.0
+          args: ["run", "/scripts/order-create-load.js"]
+          env:
+            - name: VUS_MAX
+              value: "50"
+            - name: LOGIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: k6-order-secret
+                  key: LOGIN_EMAIL
+            - name: LOGIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: k6-order-secret
+                  key: LOGIN_PASSWORD
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "1"
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-order-create
