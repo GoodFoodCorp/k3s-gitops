@@ -22,7 +22,8 @@ de chaque service met à jour la ligne `image:` de son `deployment.yaml`.
 - Chaque service applicatif a des **probes** (`startup`, `readiness`,
   `liveness`), des **requests/limits** et une **anti-affinité** préférée
   (réplicas répartis sur les nœuds).
-- **HPA** : 2 à 10 réplicas sur 70 % de CPU ; le champ `replicas` est retiré
+- **HPA** : 2 à 10 réplicas sur 70 % de CPU (de la *request* : 50m par pod, donc
+  scale dès ~35m de CPU moyen) ; le champ `replicas` est retiré
   des Deployments concernés pour ne pas contredire l'HPA à chaque sync.
 - **PDB** : au moins un réplica disponible pendant un drain ou une mise à jour.
 - `assistant-service` reste à **1 réplica** : il garde ses réglages IA dans un
