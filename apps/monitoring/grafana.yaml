@@ -92,6 +92,10 @@ spec:
               value: "false"
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: "false"
+            # SQLite en mode WAL : lecteurs et écrivain ne se bloquent plus entre eux,
+            # important sur un disque local qui cale par moments.
+            - name: GF_DATABASE_WAL
+              value: "true"
           resources:
             requests:
               memory: "128Mi"
@@ -99,11 +103,14 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "500m"
+          # timeoutSeconds: 1 s par défaut, trop court quand le nœud ralentit ; un
+          # liveness trop nerveux tue Grafana en pleine écriture SQLite.
           readinessProbe:
             httpGet:
               path: /api/health
               port: 3000
             periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             httpGet:
@@ -111,7 +118,8 @@ spec:
               port: 3000
             initialDelaySeconds: 30
             periodSeconds: 20
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           startupProbe:
             httpGet:
               path: /api/health
