@@ -1,0 +1,42 @@
+# Job k6 à lancer À LA MAIN (voir README.md). Ne pas le déplacer dans apps/ :
+# la synchro le relancerait à chaque sync.
+# Le script vient d'une ConfigMap créée depuis order-load.js (pas dupliqué ici).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-order-load
+  namespace: goodfood-dev
+  labels:
+    app: k6-order-load
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: k6-order-load
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:0.55.0
+          args: ["run", "/scripts/order-load.js"]
+          env:
+            - name: BASE_URL
+              value: "http://order-service"
+            - name: VUS_MAX
+              value: "100"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "1"
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-order-load

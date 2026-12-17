@@ -14,6 +14,7 @@ de chaque service met à jour la ligne `image:` de son `deployment.yaml`.
 | `apps/front/` | Front web, ingress `app.c-mbk.fr` / `api.c-mbk.fr`, middleware CORS |
 | `apps/security/` | NetworkPolicies |
 | `apps/tools/` | Outils d'administration des bases |
+| `loadtest/` | Test de charge k6 d'`order-service`, hors synchro (lancé à la main) |
 | `apps/monitoring/` | Prometheus, kube-state-metrics et Grafana (`grafana-goodfood.c-mbk.fr`) : métriques cluster + Order-service |
 
 ## Scalabilité et disponibilité
