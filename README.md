@@ -14,6 +14,7 @@ de chaque service met à jour la ligne `image:` de son `deployment.yaml`.
 | `apps/front/` | Front web, ingress `app.c-mbk.fr` / `api.c-mbk.fr`, middleware CORS |
 | `apps/security/` | NetworkPolicies |
 | `apps/tools/` | Outils d'administration des bases |
+| `apps/monitoring/` | Prometheus, kube-state-metrics et Grafana (`grafana-goodfood.c-mbk.fr`) : métriques cluster + Order-service |
 
 ## Scalabilité et disponibilité
 
@@ -53,6 +54,7 @@ parlent entre eux (les routes `/internal` exigent en plus `X-Service-Key`) ;
 | `minio-secret` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (≥ 8 caractères) |
 | `reservation-service-secret`, `assistant-service-secret` | base, `JWT_SECRET` |
 | `analytics-service-secret` | base, `JWT_SECRET`, `SERVICE_API_KEY` (le même qu'order-service : les tableaux de bord lisent les ventes par son API interne, le siège n'a aucun accès aux commandes) |
+| `grafana-secret` | `admin-user`, `admin-password` (compte admin de Grafana) |
 
 `SERVICE_API_KEY` doit être **identique** dans tous les services qui
 s'appellent par `/internal` ; `JWT_SECRET` identique partout ;
@@ -93,3 +95,29 @@ Webhook Stripe à déclarer : `https://api.c-mbk.fr/api/payments/webhooks/stripe
   dessus (les réponses sont déjà mises en cache par franchise-service).
 - **Observabilité** : order-service expose `/metrics` (Prometheus) ;
   ajouter un `ServiceMonitor` et étendre aux autres services.
+
+## Monitoring (Prometheus + Grafana)
+
+`apps/monitoring/` déploie :
+
+- **Prometheus** (rétention 7 jours, volume 2 Gi), sans Ingress : accès par
+  `kubectl -n goodfood-dev port-forward svc/prometheus 9090`. Il scrape chaque
+  pod d'`order-service` (`/metrics`, port 8082), cAdvisor (CPU/RAM des pods) et
+  kube-state-metrics (réplicas, HPA, pods `Ready`, redémarrages).
+- **Grafana** sur `https://grafana-goodfood.c-mbk.fr` (HTTPS géré en amont), avec
+  la datasource Prometheus et deux dashboards provisionnés : *GoodFood -
+  Plateforme* et *GoodFood - Order-service*. Les dashboards se modifient dans
+  `grafana-dashboards.yaml` (les changements faits dans l'UI ne sont pas conservés).
+
+À faire une fois :
+
+1. Créer le secret `grafana-secret` (`admin-user`, `admin-password`).
+2. Créer l'entrée DNS `grafana-goodfood.c-mbk.fr` vers le cluster.
+3. Si la synchro GitOps est limitée au namespace, appliquer à la main les
+   `ClusterRole` / `ClusterRoleBinding` (`goodfood-prometheus`,
+   `goodfood-kube-state-metrics`) : ce sont des ressources de niveau cluster.
+
+Seul `order-service` expose des métriques applicatives pour l'instant ; les
+autres services n'apparaissent que dans les métriques d'infrastructure.
+`/metrics` n'est routé par aucun Ingress. Les NetworkPolicies existantes
+suffisent : Prometheus et Grafana sont dans le namespace.
