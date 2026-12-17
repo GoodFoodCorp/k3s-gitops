@@ -53,6 +53,9 @@ spec:
               port: 8082
             initialDelaySeconds: 5
             periodSeconds: 10
+            # 1 s par défaut : trop court dès que le nœud ralentit (la sonde était coupée
+            # et le pod sortait du Service).
+            timeoutSeconds: 3
             failureThreshold: 3
           livenessProbe:
             httpGet:
