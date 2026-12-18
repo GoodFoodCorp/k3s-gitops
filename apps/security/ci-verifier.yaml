@@ -1,0 +1,44 @@
+# Compte en lecture seule utilisé par la CI (job verify-deploy du ci-template)
+# pour vérifier qu'un déploiement est prêt. Le kubeconfig se fabrique à partir
+# du secret ci-verifier-token (voir la procédure de la page « Finaliser la CI »).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-verifier
+  namespace: goodfood-dev
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ci-verifier
+  namespace: goodfood-dev
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-verifier
+  namespace: goodfood-dev
+subjects:
+  - kind: ServiceAccount
+    name: ci-verifier
+    namespace: goodfood-dev
+roleRef:
+  kind: Role
+  name: ci-verifier
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ci-verifier-token
+  namespace: goodfood-dev
+  annotations:
+    kubernetes.io/service-account.name: ci-verifier
+type: kubernetes.io/service-account-token
