@@ -108,3 +108,66 @@ kubectl -n goodfood-dev delete secret k6-order-secret
 
 Si le compte est recréé, remplacer l'identifiant `customer_id` (`select id from users
 where email = ...` dans `auth-db`).
+
+---
+
+# Scénarios supplémentaires : pic brutal, endurance, résilience
+
+`scenarios.js` ajoute trois profils au même parcours client (catalogue, commande en retrait,
+relecture de la commande), choisis par `SCENARIO`. Même règles que ci-dessus : rien n'est confirmé
+ni payé, et il faut **nettoyer** les commandes créées (voir plus haut).
+
+| `SCENARIO` | Profil | Ce qu'on cherche | Seuils |
+| --- | --- | --- | --- |
+| `spike` | 10 % → 100 % des utilisateurs en 10 s, palier 1 min, retour à 10 %, puis 1 min de récupération | le service encaisse un pic sans casser et **retrouve ses temps normaux** | pic: p95 < 2,5 s, erreurs < 2 % ; récupération: p95 < 800 ms, erreurs < 1 % |
+| `soak` | 30 % des utilisateurs pendant `SOAK_DURATION` (30 min par défaut) | fuites mémoire ou de connexions, dérive des temps, croissance de la base | p95 < 800 ms, erreurs < 1 % |
+| `resilience` | débit constant (`RATE`, 8/s) : avant, **panne d'une dépendance**, reprise (20 s, sans seuil), après | un service en panne donne des refus **contrôlés** (4xx, 502, 503, 504), pas des erreurs 500 ni des requêtes sans réponse, et tout redevient normal ensuite | avant/après: erreurs < 1 %, p95 après < 800 ms ; pendant: p95 < 6 s, échecs non contrôlés < 5 % |
+
+Paramètres communs : `VUS_MAX` (50), identifiants `LOGIN_EMAIL` / `LOGIN_PASSWORD`, adresses `BASE_URL`
+(origine unique) ou `AUTH_URL`, `ORDER_URL`, `MENU_URL`, `FRANCHISE_URL`. Le restaurant et les plats sont
+découverts par l'API au démarrage (plus d'identifiants en dur). Le jeton (15 min) est renouvelé par
+chaque utilisateur virtuel.
+
+## Sur le cluster (spike, soak)
+
+```bash
+kubectl -n goodfood-dev create configmap k6-scenarios --from-file=scenarios.js \
+  --dry-run=client -o yaml | kubectl apply -f -
+# SCENARIO (spike ou soak) se règle dans k6-scenarios-job.yaml
+kubectl -n goodfood-dev delete job k6-scenarios --ignore-not-found
+kubectl apply -f k6-scenarios-job.yaml
+kubectl -n goodfood-dev logs -f job/k6-scenarios
+```
+
+Le secret `k6-order-secret` est celui du test de création. Observer l'HPA comme plus haut ;
+pour `soak`, comparer dans Grafana la mémoire et le p95 du début et de la fin.
+
+## Résilience : pile locale isolée, pas le cluster
+
+Le test coupe vraiment un service : il se lance sur la pile `e2e-tests` (docker compose, comptes et
+bases jetables), jamais sur le cluster partagé.
+
+```powershell
+cd ../e2e-tests; npm run stack:up       # une fois
+cd ../k3s-gitops/loadtest
+./resilience.ps1 -Dependency menu-service       # ou franchise-service, stock-service, payment-service, order-db
+./resilience.ps1 -Dependency franchise-service -Rate 15 -DuringSeconds 90
+```
+
+`resilience.ps1` lance k6, attend la fin de son initialisation, arrête la dépendance pendant
+`-DuringSeconds`, la redémarre (même en cas d'erreur), puis affiche les seuils (code de sortie ≠ 0 si l'un
+est franchi). Sur le cluster, la panne se fait à la main pendant un `SCENARIO=resilience` lancé en Job :
+`kubectl scale deploy/<service> --replicas=0`, puis remettre le nombre de réplicas d'origine.
+
+### Ce que la pile locale a montré (18/12/2026, 8 commandes/s)
+
+- **franchise-service arrêté**: toutes les commandes sont refusées vite et proprement (≈ 30 % des requêtes
+  pendant la panne), 0 échec non contrôlé, retour à la normale après la reprise.
+- **menu-service arrêté**: la commande répond `503 Impossible de vérifier les prix pour le moment`, mais
+  chaque refus met **≈ 4 s** (nginx de la pile met ce temps à constater que le conteneur est arrêté) ; sous
+  charge, les requêtes s'empilent et la queue atteint plusieurs dizaines de secondes. Sur le cluster, un
+  Service sans endpoint refuse tout de suite : à vérifier avec une vraie panne avant de s'en inquiéter.
+- **stock-service arrêté**: aucun effet sur les commandes créées. Le stock n'est consommé qu'à la
+  confirmation d'une commande payée, que ce scénario ne fait pas.
+- **spike** (40 utilisateurs) et **soak** (court): 0 erreur, p95 ≈ 30 ms sur la pile locale ; les vrais
+  seuils se mesurent sur le cluster.
