@@ -1,0 +1,64 @@
+# Job k6 des scénarios spike / soak (scenarios.js), à lancer À LA MAIN (voir README.md).
+# Ne pas le déplacer dans apps/ : la synchro le relancerait à chaque sync.
+# Le scénario "resilience" n'a pas de Job : la panne se provoque à la main (README.md).
+# Identifiants : Secret k6-order-secret (jamais versionné), comme order-create-load.js.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-scenarios
+  namespace: goodfood-dev
+  labels:
+    app: k6-scenarios
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: k6-scenarios
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:0.55.0
+          args: ["run", "/scripts/scenarios.js"]
+          env:
+            - name: SCENARIO          # spike ou soak
+              value: "spike"
+            - name: VUS_MAX
+              value: "50"
+            - name: SOAK_DURATION     # soak seulement
+              value: "30m"
+            # Un Service par composant dans le cluster (sinon BASE_URL unique).
+            - name: AUTH_URL
+              value: "http://auth-service"
+            - name: ORDER_URL
+              value: "http://order-service"
+            - name: MENU_URL
+              value: "http://menu-service"
+            - name: FRANCHISE_URL
+              value: "http://franchise-service"
+            - name: LOGIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: k6-order-secret
+                  key: LOGIN_EMAIL
+            - name: LOGIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: k6-order-secret
+                  key: LOGIN_PASSWORD
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "1"
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-scenarios
