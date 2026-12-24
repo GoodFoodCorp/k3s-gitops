@@ -22,7 +22,7 @@ images:
   - name: registry.c-mbk.fr/front-web
     newTag: v0.0.29
   - name: registry.c-mbk.fr/menu-service
-    newTag: v0.0.16
+    newTag: v0.0.17
   - name: registry.c-mbk.fr/order-service
     newTag: v0.0.18
   - name: registry.c-mbk.fr/payment-service
