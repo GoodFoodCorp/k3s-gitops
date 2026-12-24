@@ -1,4 +1,4 @@
-# Scales auth-service on CPU between 2 and 10 replicas (requests must be set).
+# Scales auth-service on CPU between 1 and 10 replicas (requests must be set).
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -9,7 +9,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: auth-service
-  minReplicas: 2
+  minReplicas: 1
   maxReplicas: 10
   metrics:
     - type: Resource
@@ -22,14 +22,14 @@ spec:
     scaleDown:
       stabilizationWindowSeconds: 300
 ---
-# Keeps at least one replica up during node drains and rolling upgrades.
+# Single-node cluster with 1 replica minimum: allow a node drain (minAvailable: 1 would block it).
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: auth-service
   namespace: goodfood-dev
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
   selector:
     matchLabels:
       app: auth-service
