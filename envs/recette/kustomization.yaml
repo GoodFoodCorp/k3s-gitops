@@ -18,7 +18,7 @@ images:
   - name: registry.c-mbk.fr/delivery-service
     newTag: v0.0.21
   - name: registry.c-mbk.fr/franchise-service
-    newTag: v0.0.12
+    newTag: v0.0.14
   - name: registry.c-mbk.fr/front-web
     newTag: v0.0.31
   - name: registry.c-mbk.fr/menu-service
