@@ -1,0 +1,83 @@
+# Environnement recette : NON déployé (Argo CD ne lit que apps/).
+# Les tags d'image sont mis à jour par la CI de chaque service (ci-template, environment: recette).
+# Pour déployer : créer le namespace goodfood-recette, ses secrets, puis une application Argo CD sur envs/recette
+# (kustomize.buildOptions: --load-restrictor LoadRestrictionsNone dans argocd-cm).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: goodfood-recette
+resources:
+  - ../base
+  - namespace.yaml
+images:
+  - name: registry.c-mbk.fr/analytics-service
+    newTag: v0.0.11
+  - name: registry.c-mbk.fr/assistant-service
+    newTag: v0.0.13
+  - name: registry.c-mbk.fr/auth-service
+    newTag: v0.0.74
+  - name: registry.c-mbk.fr/delivery-service
+    newTag: v0.0.21
+  - name: registry.c-mbk.fr/franchise-service
+    newTag: v0.0.12
+  - name: registry.c-mbk.fr/front-web
+    newTag: v0.0.29
+  - name: registry.c-mbk.fr/menu-service
+    newTag: v0.0.16
+  - name: registry.c-mbk.fr/order-service
+    newTag: v0.0.18
+  - name: registry.c-mbk.fr/payment-service
+    newTag: v0.0.12
+  - name: registry.c-mbk.fr/promo-service
+    newTag: v0.0.12
+  - name: registry.c-mbk.fr/reservation-service
+    newTag: v0.0.13
+  - name: registry.c-mbk.fr/stock-service
+    newTag: v0.0.12
+  - name: registry.c-mbk.fr/user-service
+    newTag: v0.0.12
+patches:
+  # Domaines propres à l'environnement.
+  - target: {kind: Ingress, name: front-web-gateway}
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: app-recette.c-mbk.fr
+  - target: {kind: Ingress, name: api-gateway}
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: api-recette.c-mbk.fr
+      - op: replace
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: goodfood-recette-api-cors@kubernetescrd
+  - target: {kind: Middleware, name: api-cors}
+    patch: |-
+      - op: replace
+        path: /spec/headers/accessControlAllowOriginList
+        value:
+          - https://app-recette.c-mbk.fr
+  - target: {kind: ConfigMap, name: delivery-service-config}
+    patch: |-
+      - op: replace
+        path: /data/ALLOWED_ORIGINS
+        value: "https://app-recette.c-mbk.fr"
+  - target: {kind: ConfigMap, name: order-service-config}
+    patch: |-
+      - op: replace
+        path: /data/FRONTEND_URL
+        value: "https://app-recette.c-mbk.fr"
+  - target: {kind: ConfigMap, name: user-service-config}
+    patch: |-
+      - op: replace
+        path: /data/S3_PUBLIC_URL
+        value: "https://app-recette.c-mbk.fr/avatars"
+  - target: {kind: ConfigMap, name: auth-service-config}
+    patch: |-
+      - op: replace
+        path: /data/FRONTEND_URL
+        value: "https://app-recette.c-mbk.fr"
+  - target: {kind: ConfigMap, name: auth-service-config}
+    patch: |-
+      - op: replace
+        path: /data/OAUTH_REDIRECT_BASE_URL
+        value: "https://app-recette.c-mbk.fr"
