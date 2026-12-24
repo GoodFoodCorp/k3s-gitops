@@ -16,6 +16,7 @@ spec:
       labels:
         app: k6-order-load
     spec:
+      automountServiceAccountToken: false
       restartPolicy: Never
       containers:
         - name: k6

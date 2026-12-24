@@ -15,6 +15,7 @@ spec:
       labels:
         app: auth-service
     spec:
+      automountServiceAccountToken: false
       # Spread replicas over nodes: losing one node never takes the service down.
       affinity:
         podAntiAffinity:

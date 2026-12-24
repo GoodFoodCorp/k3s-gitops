@@ -27,9 +27,18 @@ spec:
       labels:
         app: user-db
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:17-alpine
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "25m"
+              ephemeral-storage: "64Mi"
+            limits:
+              memory: "512Mi"
+              ephemeral-storage: "1Gi"
           ports:
             - containerPort: 5432
           envFrom:
