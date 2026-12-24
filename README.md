@@ -17,15 +17,39 @@ de chaque service met à jour la ligne `image:` de son `deployment.yaml`.
 | `loadtest/` | Test de charge k6 d'`order-service`, hors synchro (lancé à la main) |
 | `apps/monitoring/` | Prometheus, kube-state-metrics et Grafana (`grafana-goodfood.c-mbk.fr`) : métriques cluster + Order-service |
 
+## Environnements : dev, recette, prod
+
+| Branche des services | Environnement | Manifestes | Déployé par Argo CD |
+|---|---|---|---|
+| `develop` | dev (`goodfood-dev`) | `apps/` | oui |
+| `recette` | recette (`goodfood-recette`) | `envs/recette/` | non |
+| `main` | prod (`goodfood-prod`) | `envs/prod/` | non |
+
+`envs/base/` reprend `apps/` (sans `tools/`, `monitoring/` ni `ci-verifier.yaml`) ;
+chaque overlay change le namespace, les domaines (`app-<env>.c-mbk.fr`,
+`api-<env>.c-mbk.fr`) et les tags d'image, que la CI de chaque service met à
+jour (`environment: recette` ou `prod` dans ci-template). Argo CD ne lit que
+`apps/` : rien dans `envs/` n'est appliqué, donc rien ne consomme de ressources.
+
+- `scripts/envs.sh gen` régénère `envs/base/kustomization.yaml` après l'ajout ou
+  la suppression d'un manifeste dans `apps/` ; `scripts/envs.sh check` (lancé par
+  le workflow *Validate envs*) construit les overlays et refuse tout reste du dev.
+- Le build demande `--load-restrictor LoadRestrictionsNone` (la base lit `apps/`).
+- Pour déployer un environnement : créer le namespace et ses secrets (ils ne sont
+  pas dans le dépôt), ajouter `kustomize.buildOptions: --load-restrictor LoadRestrictionsNone`
+  à `argocd-cm`, puis créer une application Argo CD sur `envs/<env>`.
+- Le front construit l'URL de l'API à la compilation (`VITE_API_BASE_URL`) :
+  son workflow recette/prod devra passer le domaine de l'environnement.
+
 ## Scalabilité et disponibilité
 
 - Chaque service applicatif a des **probes** (`startup`, `readiness`,
   `liveness`), des **requests/limits** et une **anti-affinité** préférée
   (réplicas répartis sur les nœuds).
-- **HPA** : 2 à 10 réplicas sur 70 % de CPU (de la *request* : 50m par pod, donc
-  scale dès ~35m de CPU moyen) ; le champ `replicas` est retiré
+- **HPA** : 1 à 10 réplicas sur 50 % de CPU (de la *request* : 50m par pod, donc
+  scale dès ~25m de CPU moyen) ; le champ `replicas` est retiré
   des Deployments concernés pour ne pas contredire l'HPA à chaque sync.
-- **PDB** : au moins un réplica disponible pendant un drain ou une mise à jour.
+- **PDB** : `maxUnavailable: 1` (avec un seul réplica, `minAvailable: 1` bloquerait un drain du nœud).
 - `assistant-service` reste à **1 réplica** : il garde ses réglages IA dans un
   fichier local.
 - Les services sont prêts pour plusieurs réplicas : outbox avec
