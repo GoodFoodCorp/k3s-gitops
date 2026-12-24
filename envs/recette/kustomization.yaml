@@ -34,7 +34,7 @@ images:
   - name: registry.c-mbk.fr/stock-service
     newTag: v0.0.14
   - name: registry.c-mbk.fr/user-service
-    newTag: v0.0.12
+    newTag: v0.0.14
 patches:
   # Domaines propres à l'environnement.
   - target: {kind: Ingress, name: front-web-gateway}
