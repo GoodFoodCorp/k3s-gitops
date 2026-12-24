@@ -17,6 +17,7 @@ spec:
       labels:
         app: k6-scenarios
     spec:
+      automountServiceAccountToken: false
       restartPolicy: Never
       containers:
         - name: k6

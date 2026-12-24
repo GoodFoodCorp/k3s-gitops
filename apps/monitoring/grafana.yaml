@@ -65,6 +65,7 @@ spec:
       labels:
         app: grafana
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsUser: 472
         runAsNonRoot: true
@@ -99,9 +100,11 @@ spec:
           resources:
             requests:
               memory: "128Mi"
+              ephemeral-storage: "64Mi"
               cpu: "50m"
             limits:
               memory: "512Mi"
+              ephemeral-storage: "1Gi"
               cpu: "500m"
           # timeoutSeconds: 1 s par défaut, trop court quand le nœud ralentit ; un
           # liveness trop nerveux tue Grafana en pleine écriture SQLite.
