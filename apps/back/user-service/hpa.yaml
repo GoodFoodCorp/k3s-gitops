@@ -1,4 +1,4 @@
-# Scales user-service on CPU between 2 and 10 replicas (requests must be set).
+# Scales user-service on CPU between 1 and 10 replicas (requests must be set).
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -9,7 +9,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: user-service
-  minReplicas: 2
+  minReplicas: 1
   maxReplicas: 10
   metrics:
     - type: Resource
@@ -17,19 +17,19 @@ spec:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 70
+          averageUtilization: 50
   behavior:
     scaleDown:
       stabilizationWindowSeconds: 300
 ---
-# Keeps at least one replica up during node drains and rolling upgrades.
+# Single-node cluster with 1 replica minimum: allow a node drain (minAvailable: 1 would block it).
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: user-service
   namespace: goodfood-dev
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
   selector:
     matchLabels:
       app: user-service
