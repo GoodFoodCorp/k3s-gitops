@@ -37,6 +37,7 @@ spec:
       labels:
         app: minio
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: minio
           image: bitnamilegacy/minio:2025.7.23-debian-12-r5
@@ -63,9 +64,11 @@ spec:
           resources:
             requests:
               memory: "256Mi"
+              ephemeral-storage: "64Mi"
               cpu: "100m"
             limits:
               memory: "1Gi"
+              ephemeral-storage: "1Gi"
               cpu: "500m"
           volumeMounts:
             - name: data

@@ -134,9 +134,18 @@ spec:
       labels:
         app: cloudbeaver
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: cloudbeaver
           image: dbeaver/cloudbeaver:latest
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "50m"
+              ephemeral-storage: "64Mi"
+            limits:
+              memory: "1Gi"
+              ephemeral-storage: "1Gi"
           ports:
             - containerPort: 8978
           volumeMounts:

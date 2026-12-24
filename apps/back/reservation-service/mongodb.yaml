@@ -27,9 +27,18 @@ spec:
       labels:
         app: reservation-db
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: mongodb
           image: mongo:4.4
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "25m"
+              ephemeral-storage: "64Mi"
+            limits:
+              memory: "1Gi"
+              ephemeral-storage: "1Gi"
           ports:
             - containerPort: 27017
           envFrom:

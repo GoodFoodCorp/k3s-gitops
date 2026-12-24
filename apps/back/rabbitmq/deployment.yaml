@@ -28,6 +28,7 @@ spec:
       labels:
         app: rabbitmq
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: rabbitmq
           image: rabbitmq:3.13-management
@@ -47,9 +48,11 @@ spec:
           resources:
             requests:
               memory: "256Mi"
+              ephemeral-storage: "64Mi"
               cpu: "100m"
             limits:
               memory: "512Mi"
+              ephemeral-storage: "1Gi"
               cpu: "500m"
           volumeMounts:
             - name: data
