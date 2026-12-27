@@ -34,7 +34,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: mongodb
-          image: mongo:6.0
+          image: mongo:7.0
           resources:
             requests:
               memory: "128Mi"
