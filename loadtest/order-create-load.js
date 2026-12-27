@@ -7,7 +7,7 @@ import { check, fail, sleep } from 'k6';
 
 const AUTH_URL = __ENV.AUTH_URL || 'http://auth-service';
 const ORDER_URL = __ENV.ORDER_URL || 'http://order-service';
-const VUS_MAX = parseInt(__ENV.VUS_MAX || '50', 10);
+const VUS_MAX = Number.parseInt(__ENV.VUS_MAX || '50', 10);
 // Restaurant ouvert et plats disponibles de l'environnement de dev.
 const RESTAURANT_ID = __ENV.RESTAURANT_ID || '50d489cc-4d8b-4726-8c57-dc6d9e04d167';
 const MENU = [
