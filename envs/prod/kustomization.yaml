@@ -28,7 +28,7 @@ images:
   - name: registry.c-mbk.fr/payment-service
     newTag: v0.0.15
   - name: registry.c-mbk.fr/promo-service
-    newTag: v0.0.12
+    newTag: v0.0.15
   - name: registry.c-mbk.fr/reservation-service
     newTag: v0.0.16
   - name: registry.c-mbk.fr/stock-service
