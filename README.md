@@ -112,8 +112,11 @@ Webhook Stripe à déclarer : `https://api.c-mbk.fr/api/payments/webhooks/stripe
   PostgreSQL, replica set MongoDB) ou à des bases managées — réplication,
   sauvegardes, PgBouncer. Les `Deployment` + PVC actuels ne sont pas
   conservés en `StatefulSet` pour ne pas toucher aux données existantes.
-- **MongoDB 4.4** n'est plus maintenu : monter de version par étapes
-  (4.4 → 5.0 → 6.0 → 7.0), une version majeure à la fois.
+- **MongoDB** (Delivery, Reservation) est en 7.0 (migré depuis 4.4 en
+  décembre 2026, une version majeure à la fois avec `mongodump` avant et
+  `setFeatureCompatibilityVersion` après chaque palier). Il exige un CPU avec
+  AVX : sur la VM, utiliser le type de CPU `host` ou `x86-64-v3`. Les
+  `Deployment` MongoDB sont en `strategy: Recreate` (un seul `mongod` par volume).
 - **RabbitMQ** en cluster (quorum queues) via l'operator RabbitMQ.
 - **Géocodage et autocomplétion d'adresses** (UE) : les instances publiques
   Nominatim (1 requête/s) et Photon conviennent au lancement ; au-delà, les
