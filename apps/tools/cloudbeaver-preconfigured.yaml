@@ -137,7 +137,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: cloudbeaver
-          image: dbeaver/cloudbeaver:latest
+          image: dbeaver/cloudbeaver:26.3.1
           resources:
             requests:
               memory: "256Mi"
