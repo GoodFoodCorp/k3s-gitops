@@ -19,6 +19,10 @@ metadata:
   namespace: goodfood-dev
 spec:
   replicas: 1
+  # Recreate: deux mongod ne peuvent pas partager le même volume (verrou), donc l'ancien
+  # pod doit s'arrêter avant le démarrage du nouveau lors d'une montée de version.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: delivery-db
@@ -30,7 +34,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: mongodb
-          image: mongo:4.4
+          image: mongo:5.0
           resources:
             requests:
               memory: "128Mi"
