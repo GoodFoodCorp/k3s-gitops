@@ -4,7 +4,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://order-service';
-const VUS_MAX = parseInt(__ENV.VUS_MAX || '100', 10);
+const VUS_MAX = Number.parseInt(__ENV.VUS_MAX || '100', 10);
 
 export const options = {
   stages: [
@@ -23,7 +23,7 @@ export const options = {
 // la requête SQL est bien exécutée).
 function uuid() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
+    const r = Math.trunc(Math.random() * 16);
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
   });
 }

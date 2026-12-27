@@ -69,9 +69,11 @@ spec:
             requests:
               memory: "64Mi"
               cpu: "50m"
+              ephemeral-storage: 64Mi
             limits:
               memory: "256Mi"
               cpu: "200m"
+              ephemeral-storage: 1Gi
           readinessProbe:
             httpGet:
               path: /readyz
