@@ -12,6 +12,7 @@ data:
   # (a real provider: the confirmation and reset emails reach the customers).
   SMTP_SENDER: "no-reply@c-mbk.fr"
   USER_SERVICE_URL: "http://user-service:80"
+  RESERVATION_SERVICE_URL: "http://reservation-service:80"
   FRONTEND_URL: "https://app.c-mbk.fr"
   OAUTH_REDIRECT_BASE_URL: "https://app.c-mbk.fr"
   FRANCHISE_SERVICE_URL: "http://franchise-service:80"

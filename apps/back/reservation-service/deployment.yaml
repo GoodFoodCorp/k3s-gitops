@@ -41,6 +41,13 @@ spec:
                 name: reservation-service-config
             - secretRef:
                 name: reservation-service-secret
+          env:
+            # Même clé qu'auth-service, seul appelant des routes /internal.
+            - name: SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secret
+                  key: SERVICE_API_KEY
           resources:
             requests:
               memory: "128Mi"
