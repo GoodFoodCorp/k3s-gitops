@@ -21,6 +21,19 @@ spec:
             - containerPort: 3000
               name: http
           env:
+            # Connexion obligatoire : l'outil écrit dans toutes les bases.
+            # Secret à créer avant de déployer (voir le README).
+            - name: LOGIN
+              valueFrom:
+                secretKeyRef:
+                  name: dbgate-secret
+                  key: LOGIN
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dbgate-secret
+                  key: PASSWORD
+
             # 1. Liste des 9 connexions bien déclarées
             - name: CONNECTIONS
               value: "auth,delivery,franchise,menu,order,payment,reservation,stock,user"

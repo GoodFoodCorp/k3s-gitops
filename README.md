@@ -81,6 +81,7 @@ parlent entre eux (les routes `/internal` exigent en plus `X-Service-Key`) ;
 | `reservation-service-secret`, `assistant-service-secret` | base, `JWT_SECRET` |
 | `analytics-service-secret` | base, `JWT_SECRET`, `SERVICE_API_KEY` (le même qu'order-service : les tableaux de bord lisent les ventes par son API interne, le siège n'a aucun accès aux commandes) |
 | `grafana-secret` | `admin-user`, `admin-password` (compte admin de Grafana) |
+| `dbgate-secret` | `LOGIN`, `PASSWORD` (connexion à DbGate, qui écrit dans toutes les bases) |
 
 `SERVICE_API_KEY` doit être **identique** dans tous les services qui
 s'appellent par `/internal` ; `JWT_SECRET` identique partout ;
